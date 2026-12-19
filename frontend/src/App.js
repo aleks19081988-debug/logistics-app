@@ -3,6 +3,7 @@ import './App.css';
 
 const API_URL = 'https://logistics-backend-3vj1.onrender.com';
 const ADMIN_PIN = '0000';
+const CONTACTS_PIN = '1111';
 
 function App() {
   const [routes, setRoutes] = useState({});
@@ -192,6 +193,19 @@ function App() {
       return;
     }
 
+    if (query === CONTACTS_PIN) {
+      setAuthRole('CONTACTS');
+      setAssignedVehicle(null);
+      setSelectedVehicle(null);
+      setTtSearchQuery('');
+      localStorage.setItem('vegtam_role', 'CONTACTS');
+      localStorage.removeItem('vegtam_vehicle');
+      if (ttContacts.length === 0) {
+        fetchTtContacts();
+      }
+      return;
+    }
+
     const vehicles = Object.keys(routes);
     const matchedVehicle = vehicles.find((v) =>
       v.toLowerCase().includes(query) || query.includes(v.toLowerCase().replace(/\s+/g, ''))
@@ -211,6 +225,7 @@ function App() {
     setAuthRole(null);
     setAssignedVehicle(null);
     setSelectedVehicle(null);
+    setTtSearchQuery('');
     setLoginInput('');
     localStorage.removeItem('vegtam_role');
     localStorage.removeItem('vegtam_vehicle');
@@ -550,6 +565,73 @@ function App() {
       (contact.storePhone && contact.storePhone.toLowerCase().includes(q))
     );
   });
+
+  if (authRole === 'CONTACTS') {
+    return (
+      <div className="container notranslate" translate="no" style={{ maxWidth: '650px', margin: '24px auto', padding: '0 15px' }}>
+        <div style={{ backgroundColor: '#fff', borderRadius: '14px', padding: '20px', boxShadow: '0 6px 20px rgba(0,0,0,0.1)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #eee', paddingBottom: '12px', marginBottom: '16px' }}>
+            <h3 style={{ margin: 0, color: '#2c3e50' }}>📇 Контакти ТТ</h3>
+            <button
+              onClick={handleLogout}
+              style={{
+                backgroundColor: '#dc3545', color: '#fff', border: 'none', borderRadius: '6px',
+                padding: '6px 12px', fontSize: '13px', fontWeight: 'bold', cursor: 'pointer'
+              }}
+            >
+              🚪 Выйти
+            </button>
+          </div>
+
+          <div className="search-input-wrapper" style={{ marginBottom: '15px' }}>
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Введите название ТТ, адрес или телефон..."
+              value={ttSearchQuery}
+              onChange={(e) => setTtSearchQuery(e.target.value)}
+              autoFocus
+              style={{ width: '100%', padding: '12px', fontSize: '16px', borderRadius: '8px', border: '2px solid #28a745', boxSizing: 'border-box' }}
+            />
+          </div>
+
+          {contactsLoading ? (
+            <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>Загрузка базы контактов...</div>
+          ) : ttSearchQuery.trim() === '' ? (
+            <div style={{ textAlign: 'center', padding: '30px', color: '#888' }}>
+              Введите название торговой точки в поиск выше, чтобы увидеть контакты.
+            </div>
+          ) : filteredContacts.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {filteredContacts.map((c, i) => (
+                <div key={i} style={{ border: '1px solid #e9ecef', borderRadius: '8px', padding: '12px', backgroundColor: '#f8f9fa' }}>
+                  <div style={{ fontWeight: 'bold', color: '#2c3e50', fontSize: '15px', marginBottom: '4px' }}>
+                    🏢 {c.ttName || 'ТТ без названия'}
+                  </div>
+                  {c.address && <div style={{ fontSize: '13px', color: '#666', marginBottom: '6px' }}>📍 {c.address}</div>}
+                  <div style={{ fontSize: '14px', color: '#333', marginTop: '6px', borderTop: '1px solid #ddd', paddingTop: '6px' }}>
+                    👤 <strong>{c.name || '—'}</strong> ({c.position || 'Сотрудник'})
+                  </div>
+                  <div style={{ fontSize: '15px', color: '#007bff', fontWeight: 'bold', marginTop: '4px' }}>
+                    📞 Тел: <a href={`tel:${c.phone}`} style={{ color: '#007bff', textDecoration: 'none' }}>{c.phone || 'Нет телефона'}</a>
+                  </div>
+                  {c.storePhone && (
+                    <div style={{ fontSize: '14px', color: '#2c3e50', fontWeight: '600', marginTop: '4px' }}>
+                      ☎️ Магазин: <a href={`tel:${c.storePhone}`} style={{ color: '#198754', textDecoration: 'none' }}>{c.storePhone}</a>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ textAlign: 'center', padding: '20px', color: '#888' }}>
+              По запросу "{ttSearchQuery}" ничего не найдено.
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container notranslate" translate="no">
@@ -1032,3 +1114,4 @@ function App() {
 }
 
 export default App;
+
