@@ -21,8 +21,8 @@ ARCHIVE_GID = "89786043"
 SCHEDULE_GID = "1663850532"
 STAFF_GID = "2037633890"
 TT_CONTACTS_GID = "2000504995"
-MONTH_SCHEDULE_GID = "981949435"     # Вкладка с водителями
-EXPEDITOR_SCHEDULE_GID = "983262069" # Вкладка с экспедиторами
+MONTH_SCHEDULE_GID = "981949435"      # Вкладка с водителями
+EXPEDITOR_SCHEDULE_GID = "983262069"  # Вкладка с экспедиторами
 
 TELEGRAM_BOT_TOKEN = "8981440107:AAGVTEmTGsk5j0_paOxxUa0EuWwQY_pSvIc"
 APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyDzUce63R419DyS9aQflRkHFvfrTd_-gtZ9MchVZkqAOIrEt6I4VtBqQnY_4gegspmCg/exec"
@@ -39,7 +39,7 @@ def send_telegram_message(chat_id: int, text: str):
     try:
         requests.post(url, json=payload, timeout=5)
     except Exception as e:
-        print(f"❌ Ошибка отправки Telegram сообщения:", e)
+        print("❌ Ошибка отправки Telegram сообщения:", e)
 
 
 def get_sheet_data(gid="0", spreadsheet_id=None):
@@ -84,7 +84,7 @@ def load_telegram_users_from_sheet():
             if surname and chat_id_val and chat_id_val.lower() not in ["nan", "none", "null", ""]:
                 try:
                     users[surname] = int(float(chat_id_val))
-                except:
+                except Exception:
                     pass
     return users
 
@@ -94,7 +94,7 @@ def save_user_to_sheet(surname: str, chat_id: int):
         payload = {"action": "save_staff", "surname": surname, "chat_id": chat_id}
         requests.post(APPS_SCRIPT_URL, json=payload, timeout=10)
     except Exception as e:
-        print(f"❌ Ошибка сохранения сотрудника:", e)
+        print("❌ Ошибка сохранения сотрудника:", e)
 
 
 def clean_doc(val):
@@ -147,7 +147,11 @@ def get_routes_by_vehicle():
     grouped = {}
     for row in data:
         raw_val = str(row.get(vehicle_column, "")).strip()
-        vehicle_key = clean_doc(raw_val) if raw_val and raw_val.lower() not in ["nan", "none", "null"] else "Без номера авто"
+        vehicle_key = (
+            clean_doc(raw_val)
+            if raw_val and raw_val.lower() not in ["nan", "none", "null"]
+            else "Без номера авто"
+        )
         if vehicle_key not in grouped:
             grouped[vehicle_key] = []
         grouped[vehicle_key].append(row)
@@ -213,15 +217,23 @@ def get_tt_contacts():
         position = get_val_from_row(row, ["посада", "должность"])
         email = get_val_from_row(row, ["e-mail", "email", "пошта"])
         phone = get_val_from_row(row, ["контактний номер телефону", "номер телефону", "телефон", "тел"])
+        store_phone = get_val_from_row(row, [
+            "міський (стаціонарний) / корпоративний (безлімітний) номер телефону магазину",
+            "міський",
+            "стаціонарний",
+            "корпоративний",
+            "номер телефону магазину"
+        ])
 
-        if tt_name or name or phone:
+        if tt_name or name or phone or store_phone:
             contacts.append({
                 "address": address,
                 "ttName": tt_name,
                 "name": name,
                 "position": position,
                 "email": email,
-                "phone": phone
+                "phone": phone,
+                "storePhone": store_phone
             })
 
     return {"contacts": contacts}
@@ -316,7 +328,7 @@ def get_month_schedule():
             "expeditors": expeditors_list
         }
     except Exception as e:
-        print(f"❌ Ошибка получения раздельного графика:", e)
+        print("❌ Ошибка получения раздельного графика:", e)
         return {"status": "error", "message": str(e), "drivers": [], "expeditors": []}
 
 
@@ -364,7 +376,7 @@ def get_deliveries_statistics():
             "stats": stats
         }
     except Exception as e:
-        print(f"❌ Ошибка расчета статистики:", e)
+        print("❌ Ошибка расчета статистики:", e)
         return {"status": "error", "message": str(e), "stats": {}}
 
 
@@ -398,20 +410,20 @@ def notify_new_feature():
             "message": f"Успешно отправлено уведомление для {sent_count} пользователей."
         }
     except Exception as e:
-        print(f"❌ Ошибка в notify_new_feature:", e)
+        print("❌ Ошибка в notify_new_feature:", e)
         return {"status": "error", "message": str(e)}
 
 
 @app.post("/api/archive-day")
 def archive_current_day():
     today_str = datetime.date.today().strftime("%d.%m.%Y")
-    
+
     archive_existing = get_sheet_data(gid=ARCHIVE_GID)
     if archive_existing:
         for row in archive_existing:
             if len(row) > 0 and str(row[0]).strip() == today_str:
                 return {
-                    "status": "error", 
+                    "status": "error",
                     "message": f"Архив за сегодня ({today_str}) уже создан! Повторная архивация заблокирована."
                 }
 
@@ -430,7 +442,7 @@ def archive_current_day():
                 break
         if not doc:
             continue
-        
+
         name = str(item.get("Найменування", "")).strip()
         qty = str(item.get("Кіль- кість", "")).strip()
         item_str = f"{name} ({qty} шт.)" if qty else name
@@ -443,16 +455,16 @@ def archive_current_day():
     archive_rows = []
 
     for row in routes_data:
-        doc_num = get_val_from_row(row, ['№ док-ту', '№ док', 'док-ту', 'номер док'])
+        doc_num = get_val_from_row(row, ["№ док-ту", "№ док", "док-ту", "номер док"])
         if not doc_num:
             continue
-            
-        driver = get_val_from_row(row, ['водій', 'водитель', '№ авто', 'авто'])
-        warehouse = get_val_from_row(row, ['склад', 'звідки', 'откуда'])
-        
-        city = get_val_from_row(row, ['факт.місто доставки', 'місто', 'город'])
-        street = get_val_from_row(row, ['вулиця', 'улица'])
-        house = get_val_from_row(row, ['№ будинку', 'будинок', 'дом'])
+
+        driver = get_val_from_row(row, ["водій", "водитель", "№ авто", "авто"])
+        warehouse = get_val_from_row(row, ["склад", "звідки", "откуда"])
+
+        city = get_val_from_row(row, ["факт.місто доставки", "місто", "город"])
+        street = get_val_from_row(row, ["вулиця", "улица"])
+        house = get_val_from_row(row, ["№ будинку", "будинок", "дом"])
         destination = ", ".join(filter(None, [city, street, f"д. {house}" if house else ""]))
 
         items_list = details_by_doc.get(doc_num, [])
@@ -516,7 +528,7 @@ def notify_drivers():
 
         notified_list = []
         sent_to_chats = set()
-        
+
         app_link = "https://logistics-app-livid.vercel.app"
 
         for row in raw_schedule[1:]:
@@ -531,7 +543,7 @@ def notify_drivers():
                     expeditor_lower = expeditor.lower()
 
                     message_text = (
-                        f"🚚 <b>Ваш маршрут на завтра готовий!</b>\n\n"
+                        "🚚 <b>Ваш маршрут на завтра готовий!</b>\n\n"
                         f"🚗 <b>Авто:</b> <code>{vehicle_no}</code>\n"
                         f"👥 <b>Екіпаж:</b> {driver} / {expeditor}\n\n"
                         f"🔗 <a href='{app_link}'>Натисніть тут, щоб відкрити маршрут в VEGTAM</a>"
@@ -540,11 +552,13 @@ def notify_drivers():
                     for reg_name, chat_id in telegram_users.items():
                         if not reg_name:
                             continue
-                        
-                        if (reg_name in driver_lower or reg_name in expeditor_lower or 
-                            (driver_lower and driver_lower in reg_name) or 
-                            (expeditor_lower and expeditor_lower in reg_name)):
-                            
+
+                        if (
+                            reg_name in driver_lower
+                            or reg_name in expeditor_lower
+                            or (driver_lower and driver_lower in reg_name)
+                            or (expeditor_lower and expeditor_lower in reg_name)
+                        ):
                             if chat_id not in sent_to_chats:
                                 send_telegram_message(chat_id, message_text)
                                 sent_to_chats.add(chat_id)
@@ -559,5 +573,5 @@ def notify_drivers():
             "registered_telegram_users": len(telegram_users)
         }
     except Exception as e:
-        print(f"❌ Ошибка в notify_drivers:", e)
+        print("❌ Ошибка в notify_drivers:", e)
         return {"status": "error", "message": f"Ошибка сервера: {str(e)}"}
