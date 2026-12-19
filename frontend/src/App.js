@@ -56,7 +56,7 @@ function App() {
           const wcode = data.daily.weathercode[1];
           const precipProb = data.daily.precipitation_probability_max ? data.daily.precipitation_probability_max[1] : 0;
           const precipSum = data.daily.precipitation_sum ? data.daily.precipitation_sum[1] : 0;
-          
+
           setWeather({
             tempMax: Math.round(maxT),
             tempMin: Math.round(minT),
@@ -104,12 +104,12 @@ function App() {
     setScheduleLoading(true);
     setIsScheduleModalOpen(true);
     fetch(`${API_URL}/api/month-schedule`)
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         setMonthScheduleData(data);
         setScheduleLoading(false);
       })
-      .catch(err => {
+      .catch((err) => {
         console.error('Ошибка загрузки графика:', err);
         setScheduleLoading(false);
       });
@@ -119,12 +119,12 @@ function App() {
     setStatsLoading(true);
     setIsStatsOpen(true);
     fetch(`${API_URL}/api/statistics/deliveries-by-vehicle`)
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         setStatsData(data.stats || {});
         setStatsLoading(false);
       })
-      .catch(err => {
+      .catch((err) => {
         console.error('Ошибка загрузки статистики:', err);
         setStatsLoading(false);
       });
@@ -193,7 +193,7 @@ function App() {
     }
 
     const vehicles = Object.keys(routes);
-    const matchedVehicle = vehicles.find((v) => 
+    const matchedVehicle = vehicles.find((v) =>
       v.toLowerCase().includes(query) || query.includes(v.toLowerCase().replace(/\s+/g, ''))
     );
 
@@ -217,7 +217,7 @@ function App() {
   };
 
   const handleNotifyDrivers = () => {
-    if (!window.confirm("Разослать сегодняшний маршрут экипажам в Telegram?")) {
+    if (!window.confirm('Разослать сегодняшний маршрут экипажам в Telegram?')) {
       return;
     }
 
@@ -298,7 +298,7 @@ function App() {
         <div style={{ backgroundColor: '#fff', borderRadius: '16px', padding: '30px 20px', width: '100%', maxWidth: '400px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)', textAlign: 'center' }}>
           <img src="/logo192.png" alt="VEGTAM" style={{ width: '70px', marginBottom: '10px' }} onError={(e) => { e.target.src = '/favicon.ico'; }} />
           <h2 style={{ margin: '0 0 20px 0', color: '#2c3e50' }}>VEGTAM LOGISTICS</h2>
-          
+
           <form onSubmit={handleLogin}>
             <div style={{ marginBottom: '15px' }}>
               <label style={{ display: 'block', fontSize: '14px', color: '#666', marginBottom: '8px', textAlign: 'left', fontWeight: 'bold' }}>
@@ -349,8 +349,8 @@ function App() {
     }
   });
 
-  const filteredPoints = searchQuery.trim() === '' 
-    ? [] 
+  const filteredPoints = searchQuery.trim() === ''
+    ? []
     : allPoints.filter((point) => {
         const query = searchQuery.toLowerCase().trim();
         return Object.values(point).some((val) =>
@@ -375,7 +375,7 @@ function App() {
 
   const getSortedPoints = (pointsArray) => {
     if (!Array.isArray(pointsArray)) return [];
-    
+
     return [...pointsArray].sort((a, b) => {
       const boA = getValFromPoint(a, ['код бо', 'кодбо', 'код б.о.', 'бо']);
       const boB = getValFromPoint(b, ['код бо', 'кодбо', 'код б.о.', 'бо']);
@@ -397,7 +397,7 @@ function App() {
 
   const calculateTotals = (pointsArray) => {
     if (!Array.isArray(pointsArray)) return { count: 0, weight: 0, volume: 0 };
-    
+
     let totalWeight = 0;
     let totalVolume = 0;
 
@@ -428,7 +428,7 @@ function App() {
     const warehouse = getValFromPoint(point, ['склад']);
     const driver = getValFromPoint(point, ['водій', 'водитель']);
     const boCode = getValFromPoint(point, ['код бо', 'кодбо', 'код б.о.', 'бо']);
-    
+
     const payment = getValFromPoint(point, ['оплата']);
     const note = getValFromPoint(point, ['примітка', 'примечание', 'примитка']);
 
@@ -436,10 +436,10 @@ function App() {
     const paymentLower = String(payment).toLowerCase();
 
     const hasPickup = noteLower.includes('pick-up') || noteLower.includes('pickup');
-    const isNonCash = paymentLower.includes('б/г') || 
-                      paymentLower.includes('б/готівк') || 
-                      paymentLower.includes('безгот') || 
-                      paymentLower.includes('картк') || 
+    const isNonCash = paymentLower.includes('б/г') ||
+                      paymentLower.includes('б/готівк') ||
+                      paymentLower.includes('безгот') ||
+                      paymentLower.includes('картк') ||
                       paymentLower.includes('карта');
 
     const isCash = (paymentLower.includes('готівк') || paymentLower.includes('налич')) && !isNonCash;
@@ -449,8 +449,8 @@ function App() {
     const fullAddress = addressParts.length > 0 ? addressParts.join(', ') : 'Адрес не указан';
 
     return (
-      <div 
-        key={`${point._vehicle || 'v'}-${idx}-${docNum}`} 
+      <div
+        key={`${point._vehicle || 'v'}-${idx}-${docNum}`}
         className={`card ${isPickupCash ? 'card-pickup-cash' : ''}`}
       >
         {isPickupCash && (
@@ -545,7 +545,9 @@ function App() {
     return (
       (contact.ttName && contact.ttName.toLowerCase().includes(q)) ||
       (contact.address && contact.address.toLowerCase().includes(q)) ||
-      (contact.name && contact.name.toLowerCase().includes(q))
+      (contact.name && contact.name.toLowerCase().includes(q)) ||
+      (contact.phone && contact.phone.toLowerCase().includes(q)) ||
+      (contact.storePhone && contact.storePhone.toLowerCase().includes(q))
     );
   });
 
@@ -602,7 +604,7 @@ function App() {
             </>
           )}
 
-          <button 
+          <button
             onClick={handleLogout}
             style={{
               backgroundColor: '#dc3545', color: '#fff', border: 'none', borderRadius: '6px',
@@ -682,8 +684,8 @@ function App() {
               autoFocus
             />
             {searchQuery && (
-              <button 
-                className="btn-clear-search" 
+              <button
+                className="btn-clear-search"
                 onClick={() => { setSearchQuery(''); setArchiveResults([]); }}
                 aria-label="Очистить поиск"
               >
@@ -808,6 +810,11 @@ function App() {
                     <div style={{ fontSize: '15px', color: '#007bff', fontWeight: 'bold', marginTop: '4px' }}>
                       📞 Тел: <a href={`tel:${c.phone}`} style={{ color: '#007bff', textDecoration: 'none' }}>{c.phone || 'Нет телефона'}</a>
                     </div>
+                    {c.storePhone && (
+                      <div style={{ fontSize: '14px', color: '#2c3e50', fontWeight: '600', marginTop: '4px' }}>
+                        ☎️ Магазин: <a href={`tel:${c.storePhone}`} style={{ color: '#198754', textDecoration: 'none' }}>{c.storePhone}</a>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -817,7 +824,7 @@ function App() {
               </div>
             )}
 
-            <button 
+            <button
               onClick={() => setIsContactsOpen(false)}
               style={{
                 width: '100%', marginTop: '20px', padding: '12px', backgroundColor: '#6c757d',
@@ -889,7 +896,7 @@ function App() {
               <div style={{ textAlign: 'center', padding: '30px', color: '#888' }}>Не удалось загрузить данные графика.</div>
             )}
 
-            <button 
+            <button
               onClick={() => setIsScheduleModalOpen(false)}
               style={{
                 width: '100%', marginTop: '20px', padding: '12px', backgroundColor: '#6c757d',
@@ -942,7 +949,7 @@ function App() {
               <div style={{ textAlign: 'center', padding: '30px', color: '#888' }}>В архіві поки немає даних для статистики.</div>
             )}
 
-            <button 
+            <button
               onClick={() => setIsStatsOpen(false)}
               style={{
                 width: '100%', marginTop: '20px', padding: '12px', backgroundColor: '#6c757d',
@@ -1008,7 +1015,7 @@ function App() {
               <div style={{ textAlign: 'center', padding: '20px', color: '#888' }}>Товары не найдены для данного документа.</div>
             )}
 
-            <button 
+            <button
               onClick={handleCloseDetails}
               style={{
                 width: '100%', marginTop: '20px', padding: '12px', backgroundColor: '#6c757d',
